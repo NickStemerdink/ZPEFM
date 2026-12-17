@@ -8,6 +8,10 @@ Catch a moving car, turn around and send it back down the street. Pull a loose p
 
 [**Download ZPEFM 1.2.0 for play**](https://github.com/NickStemerdink/ZPEFM/releases/download/v1.2.0/ZPEFM-1.2.0.zip) · [Release notes and checksums](https://github.com/NickStemerdink/ZPEFM/releases/tag/v1.2.0) · [Build from source](BUILD.md)
 
+<p align="center">
+  <img src="docs/zpefm-overview.gif" alt="Six gameplay clips showing ZPEFM lifting, spinning and launching vehicles, a pedestrian and a metal cabinet">
+</p>
+
 ## Before you install
 
 - Use the Xbox Series **1.0.2.1** game build. The plugin checks build ID `1794606036` and waits for story mode support.
