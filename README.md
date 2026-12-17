@@ -1,3 +1,5 @@
+![ZPEFM fan art showing Jason levitating an upside-down convertible in Vice City as Gordon Freeman looks on in disbelief](docs/portwatch-vice-city.png)
+
 # Zero Point Energy Field Manipulator · Gravity Gun
 
 **Version 1.2.0 · Offline single-player · Keyboard and mouse**
