@@ -1,0 +1,2 @@
+#define ZPEFM_VERSION "1.1.0"
+#define ZPEFM_VERSION_NUMBERS 1,1,0,0

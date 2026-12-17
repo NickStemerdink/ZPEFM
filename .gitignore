@@ -1,0 +1,7 @@
+/build/
+/SDK/
+*.asi
+*.dll
+*.exe
+*.log
+__pycache__/

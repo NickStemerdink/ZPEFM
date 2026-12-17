@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="460" viewBox="0 0 1440 460" role="img" aria-labelledby="name">
+<title id="name">ZPEFM — Zero Point Energy Field Manipulator</title>
+<defs>
+ <linearGradient id="bg" x2="1" y2=".35">
+  <stop stop-color="#08111c"/><stop offset="1" stop-color="#0b2231"/>
+ </linearGradient>
+ <radialGradient id="pulse"><stop stop-color="#13c5bf" stop-opacity=".42"/><stop offset="1" stop-color="#14bcdc" stop-opacity="0"/></radialGradient>
+ <linearGradient id="top" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#eafffb"/><stop offset="1" stop-color="#59ffe9"/></linearGradient>
+ <linearGradient id="side" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#13506a"/><stop offset="1" stop-color="#2ab9bc"/></linearGradient>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" stroke="#99eceb" stroke-opacity=".065" fill="none"/></pattern>
+ <g id="cube" stroke-linejoin="round" stroke="#bcfff9" stroke-width="1.7">
+  <path d="M0 -88 78 -44 0 0 -78 -44Z" fill="url(#top)"/>
+  <path d="M0 0 78 -44 78 44 0 88Z" fill="url(#side)"/>
+  <path d="M0 0 -78 -44 -78 44 0 88Z" fill="#144760"/>
+  <path d="M-78 44 0 0 78 44M0 0V-87" stroke-dasharray="4 5" opacity=".36" fill="none"/>
+ </g>
+ <g id="bracket" fill="none" stroke="#65ffe9" stroke-width="6"><path d="M-28 -159 0 -143 28 -159M0 -143V-124"/></g>
+</defs>
+<path fill="url(#bg)" d="M0 0H1440V460H0Z"/>
+<path fill="url(#grid)" d="M816 0H1440V460H816Z"/>
+<g transform="translate(1110 230)">
+ <circle r="325" fill="url(#pulse)"/>
+ <g stroke="#97f2e7" fill="none">
+  <circle r="214" stroke-dasharray="2 12" opacity=".55" stroke-width="5"/>
+  <circle r="181" opacity=".25"/><circle r="265" opacity=".16"/>
+  <ellipse rx="293" ry="76" transform="rotate(-23)" opacity=".8"/>
+  <ellipse rx="260" ry="96" transform="rotate(29)" opacity=".46" stroke-dasharray="6 7"/>
+ </g>
+ <use xlink:href="#bracket"/><use xlink:href="#bracket" transform="rotate(120)"/><use xlink:href="#bracket" transform="rotate(-120)"/>
+ <use xlink:href="#cube" transform="rotate(12)"/>
+ <use xlink:href="#cube" transform="translate(172 -98) rotate(-17) scale(.24)"/>
+ <use xlink:href="#cube" transform="translate(-159 84) rotate(-28) scale(.15)"/>
+ <circle cx="221" cy="-140" r="7" fill="#ffb951"/><circle cx="-222" cy="142" r="5" fill="#ffb951"/>
+</g>
+<g transform="translate(78 0)">
+ <path d="M2 91h41" stroke="#6bffed" stroke-width="5"/>
+ <text x="64" y="98" font-family="Liberation Mono,monospace" font-size="21" font-weight="bold" letter-spacing="3.1" fill="#76f7e6">GRAVITY GUN &#160; / &#160; 01</text>
+ <g transform="translate(0 145) skewX(-6)" fill="#f3fffe">
+  <path d="M14 0h121v29L57 112h78v31H10v-29l78-83H14Z"/>
+  <path fill-rule="evenodd" d="M154 0h100l24 23v55l-24 23h-63v42h-37Zm37 31v39h44l7-7V38l-7-7Z"/>
+  <path d="M299 0h114v31h-77v25h63v29h-63v27h77v31H299ZM435 0h111v31h-74v30h63v30h-63v52h-37ZM566 0h40l37 56 36-56h40v143h-36V57l-40 58-41-58v86h-36Z"/>
+ </g>
+ <text x="2" y="355" font-family="Liberation Sans,sans-serif" font-weight="bold" font-size="33" letter-spacing=".9" fill="#c6e7ea">Zero Point Energy Field Manipulator</text>
+</g>
+</svg>
