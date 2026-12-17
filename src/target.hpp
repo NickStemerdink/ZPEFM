@@ -1,6 +1,7 @@
 #pragma once
 #include "physics.hpp"
 #include <natives.h>
+#include <array>
 #include <cstdio>
 
 namespace zpefm {
@@ -141,6 +142,41 @@ struct Target {
     }
 };
 
+// Some fixed props have physics, just like movable props at rest. Ignore
+// only those that resisted a pull, until they move or the cooldown expires.
+struct BlockedProp {
+    struct Entry {
+        Entity id{};
+        uint64_t key=0;
+        Vector3 at{};
+        unsigned since=0;
+    };
+    // At most four 550 ms stalls can finish within two seconds.
+    std::array<Entry,4> recent{};
+    unsigned next=0;
+
+    void remember(const Target& t, unsigned now) {
+        if (t.kind!=Kind::object || !t.id.valid()) return;
+        recent[next]={t.id,t.key,t.at,now};
+        next=(next+1)%recent.size();
+    }
+
+    Target filter(const Target& t, unsigned now) {
+        for (auto& entry : recent) {
+            if (!entry.id.valid()) continue;
+            if (now-entry.since>=2000u) {
+                entry={};
+                continue;
+            }
+            if (entry.id!=t.id) continue;
+            if (t.kind==Kind::object && entry.key==t.key && length(t.at-entry.at)<=.18f)
+                return {};
+            entry={};
+        }
+        return t;
+    }
+};
+
 // Walking AI absorbs an ordinary velocity change. For a gentle toss, follow
 // a short arc until gravity takes over. A hard shot hands off to the native
 // ragdoll first, then supplies a single impulse as soon as physics is ready.
@@ -205,6 +241,8 @@ inline Target candidate(Entity id, Ped ped, const View& view) {
 }
 
 inline Target acquire(Ped ped, const View& view, const Hit& hit) {
+    // Pending or invalid probes cannot establish a clear path for aim assist.
+    if (hit.status!=2) return {};
     if (hit.hit[0] && exists(hit.id)) return candidate(hit.id,ped,view);
     const float maxDepth=range+view.depth(view.player);
     const float limit=hit.hit[0] ? std::min(view.depth(hit.point)+.6f,maxDepth) : maxDepth;
@@ -216,13 +254,8 @@ inline Target acquire(Ped ped, const View& view, const Hit& hit) {
         if (t.id.valid() && view.miss(t.at)<(t.car() ? 1.65f : .8f) && view.depth(t.at)<limit &&
             ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(ped,aimed,TRUE,FALSE)) return t;
     }
-    // Fallback for vehicles with no pickable part on the exact centre pixel.
-    for (float d=std::max(2.f,view.depth(view.player)+2.f); d<limit+2; d+=4.f) {
-        auto id=VEHICLE::GET_CLOSEST_VEHICLE(view.eye+view.aim*d,3.8f,0,70);
-        auto t=candidate(id,ped,view);
-        if (t.id.valid() && view.miss(t.at)<1.35f && view.depth(t.at)<limit &&
-            ENTITY::HAS_ENTITY_CLEAR_LOS_TO_ENTITY(ped,id,TRUE,FALSE)) return t;
-    }
+    // A miss must not scan nearby traffic. That query can fault after a throw,
+    // even during an idle reticle refresh with both mouse buttons released.
     return {};
 }
 }

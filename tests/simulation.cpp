@@ -92,6 +92,9 @@ int main() {
     assert(world.poses==3);
 
     #include "loadout.inc"
+    #include "targeting.inc"
+    #include "feedback.inc"
+    #include "throws.inc"
 
     // Adding the weapon must not change the player's selection or grab input.
     play([](unsigned frame) {
@@ -238,10 +241,32 @@ int main() {
             if (frame==235) { assert(!world.poses && !world.amber); throw Done{}; }
         }
     });
+    // After a full-power throw, a nearby car outside the ray must not
+    // light up the idle sight or get grabbed on a fresh pull.
+    play([](unsigned frame) {
+        if (!frame) { world.car=true; key(VK_RBUTTON); }
+        if (frame==1) { assert(locked()); key(VK_LBUTTON); }
+        if (frame==2) key(VK_LBUTTON,false);
+        if (frame==3) {
+            assert(world.velocity.y==blastSpeed && cueHistory=="GRAB LAUNCH");
+            key(VK_RBUTTON,false);
+            world.ray=false;
+            world.pos.x+=1.1f;
+        }
+        if (frame>=20 && frame<=160) assert(world.reticle && !world.cyan && !world.amber);
+        if (frame==160) key(VK_RBUTTON);
+        if (frame==175) {
+            assert(!world.amber && world.activations==1 && world.writes==3);
+            throw Done{};
+        }
+    });
+    // The game's own aim can still identify a car just off the centre ray.
     play([](unsigned frame) {
         if (!frame) {
             world.car=true;
             world.ray=false;
+            world.aimed=true;
+            world.pos.x+=1.1f;
             key(VK_RBUTTON);
         }
         if (frame==1) {
@@ -500,6 +525,10 @@ int main() {
     assert(!pick());
     world.wall=false;
     world.los=false;
+    assert(!pick());
+    world.los=true;
+    assert(pick());
+    world.aimed=false;
     assert(!pick());
     world={};
     world.attached=true;

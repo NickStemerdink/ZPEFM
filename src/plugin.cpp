@@ -46,10 +46,6 @@ void stopSound() {
     if (cueStarted) PlaySoundA(nullptr,nullptr,0);
     cueStarted=chargePlaying=false;
 }
-void beforeReload() {
-    held.resume();
-    stopSound();
-}
 bool focused() {
     DWORD pid=0;
     GetWindowThreadProcessId(GetForegroundWindow(),&pid);
@@ -74,9 +70,43 @@ Hash selected(Ped ped) {
 
 void release(Target& held, Ped ped) {
     held.resume();
-    if (held.valid(ped)) ENTITY::SET_ENTITY_VELOCITY(held.id,{});
+    if (exists(ped) && held.valid(ped)) ENTITY::SET_ENTITY_VELOCITY(held.id,{});
     held={};
 }
+
+void beforeReload() {
+    if (held.id.valid()) release(held,PLAYER::PLAYER_PED_ID());
+    stopSound();
+}
+
+// Each actor may need several frames before physics accepts the impulse.
+// Keep pending throws independent of new input, with no heap on the script fiber.
+struct Flights {
+    Throw pending[16]{};
+    unsigned count=0;
+
+    void advance(Ped ped, const View& view, unsigned now, Entity recaptured={}) {
+        for (unsigned i=0;i<count;) {
+            auto& shot=pending[i];
+            if (shot.actor.id!=recaptured) {
+                shot.update(ped,view,now);
+                if (shot.actor.id.valid()) { ++i; continue; }
+            }
+            pending[i]=pending[--count];
+        }
+    }
+
+    void launch(const Target& target, Vector3 velocity, unsigned now) {
+        // If every slot is busy, apply a direct impulse without a knockout.
+        if (count==sizeof(pending)/sizeof(pending[0])) {
+            ENTITY::SET_ENTITY_VELOCITY(target.id,velocity);
+            return;
+        }
+        auto& next=pending[count];
+        next.launch(target,velocity,now);
+        if (next.actor.id.valid()) ++count;
+    }
+};
 
 void run() {
     if (getGameVersion()!=1794606036u || !gameStoryKnown()) {
@@ -90,7 +120,8 @@ void run() {
     Target preview;
     held={};
     Motion motion;
-    Throw flight;
+    BlockedProp blocked;
+    Flights flights;
     Trigger button;
     bool rampStarted=false;
     DWORD stable=0, lastTick=0;
@@ -109,20 +140,23 @@ void run() {
         const auto ped=PLAYER::PLAYER_PED_ID();
         const bool changed=owner!=ped;
         const auto disengage=[&] {
-            held.resume();
-            if (held.id.valid() && !changed && exists(ped)) release(held,ped);
+            if (changed) held.resume();
+            else if (held.id.valid()) release(held,ped);
             if (chargePlaying) stopSound();
             rampStarted=false;
             if (active) logLine("ZPEFM | holstered");
             held=preview={};
-            flight={};
             active=false;
             gesture={};
             lastShot=0;
             button.update(false,grip,attack,wall);
         };
-        if (changed) loadout={};
+        if (changed) {
+            loadout={};
+            blocked={};
+        }
         if (changed || interrupt || !onFoot(ped)) {
+            flights.count=0;
             loadout.restore=0;
             disengage();
             stable=0;
@@ -135,13 +169,23 @@ void run() {
             continue;
         }
         const Hash current=selected(ped);
+        // An already released shot still belongs to this player when the
+        // wheel opens or a different weapon is drawn.
+        const auto finishShots=[&] {
+            if (!flights.count) return;
+            const auto view=camera(ped);
+            if (view.valid()) flights.advance(ped,view,now);
+            else flights.count=0;
+        };
         if (wheel) {
+            finishShots();
             loadout.restore=0;
             disengage();
             if (!items) wheelHint();
             continue;
         }
         if (loadout.pending(ped,current,wall,wall-stable) || current!=zpefmWeapon) {
+            finishShots();
             lastTick=GetTickCount(); // Inventory grants may yield for several frames.
             disengage();
             continue;
@@ -157,6 +201,7 @@ void run() {
         PLAYER::DISABLE_PLAYER_FIRING(PLAYER::GET_PLAYER_INDEX(),TRUE);
         const View view=camera(ped);
         if (!view.valid()) {
+            flights.count=0;
             disengage();
             continue;
         }
@@ -166,8 +211,6 @@ void run() {
 #endif
         const bool previouslyPulling=button.pull;
         button.update(true,grip,attack,wall);
-        if (button.pull || button.fire) flight={};
-        else flight.update(ped,view,now);
         if (held.id.valid() && !held.sample(ped,view)) {
             held.resume();
             held={};
@@ -176,6 +219,7 @@ void run() {
         }
         if (held.id.valid() && button.pull && !button.fire &&
             motion.stalled(now,held.at,view.anchor(held.car()))) {
+            blocked.remember(held,now);
             release(held,ped);
             button.update(false,grip,attack,wall);
             sound("DROP");
@@ -186,7 +230,7 @@ void run() {
         if (!held.id.valid() && probe) {
             lastProbe=now;
             const auto h=ray(ped,view);
-            preview=acquire(ped,view,h);
+            preview=blocked.filter(acquire(ped,view,h),now);
 #ifdef ZPEFM_TEST
             fixture.report(view,ped,h,preview.id,button.pull,button.fire);
 #endif
@@ -199,13 +243,14 @@ void run() {
                 if (!button.fire && !rampStarted) sound("GRAB");
             }
         }
+        flights.advance(ped,view,now,held.id);
         if (held.id.valid()) {
 #ifdef ZPEFM_TEST
             fixture.report(view,ped,{},held.id,grip,button.fire);
 #endif
             if (button.fire) {
                 held.resume();
-                flight.launch(held,view.launch(button.chargeMs),now);
+                flights.launch(held,view.launch(button.chargeMs),now);
                 sound("LAUNCH");
                 lastShot=now;
                 zpefm::log("ZPEFM | launch at %.1f m, %u ms, %.1f m/s",
@@ -229,7 +274,7 @@ void run() {
         }
         const unsigned shotAge=lastShot ? now-lastShot : UINT_MAX;
         gesture.update(ped,view,button.pull,held.id.valid(),now,shotAge);
-        reticle(preview.id.valid(),held.id.valid(),shotAge,button.pull);
+        reticle(preview.id.valid(),held.id.valid(),shotAge);
     }
 }
 }

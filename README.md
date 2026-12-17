@@ -2,11 +2,11 @@
 
 # Zero Point Energy Field Manipulator · Gravity Gun
 
-**Version 1.2.0 · Offline single-player · Keyboard and mouse**
+**Version 1.2.2 · Offline single-player · Keyboard and mouse**
 
 Catch a moving car, turn around and send it back down the street. Pull a loose prop into the air, carry it as you walk, then drop it gently or launch it. The player reaches, holds and pushes with one hand.
 
-[**Download ZPEFM 1.2.0 for play**](https://github.com/NickStemerdink/ZPEFM/releases/download/v1.2.0/ZPEFM-1.2.0.zip) · [Release notes and checksums](https://github.com/NickStemerdink/ZPEFM/releases/tag/v1.2.0) · [Build from source](BUILD.md)
+[**Download ZPEFM 1.2.2 for play**](https://github.com/NickStemerdink/ZPEFM/releases/download/v1.2.2/ZPEFM-1.2.2.zip) · [Release notes and checksums](https://github.com/NickStemerdink/ZPEFM/releases/tag/v1.2.2) · [Build from source](BUILD.md)
 
 <p align="center">
   <img src="docs/zpefm-overview.gif" alt="Six gameplay clips showing ZPEFM lifting, spinning and launching vehicles, a pedestrian and a metal cabinet">
@@ -17,7 +17,7 @@ Catch a moving car, turn around and send it back down the street. Pull a loose p
 - Use the Xbox Series **1.0.2.1** game build. The plugin checks build ID `1794606036` and waits for story mode support.
 - The reference setup uses **Vodka 0.7.7** and [**ViceHook 0.11.0**](https://github.com/0x000NULL/vicehook/releases/tag/v0.11.0) on Linux with Proton. Other hosts and native Windows remain unverified.
 - **Back up your active save data.** Play on a separate copy if possible. ZPEFM uses Brass Knuckles and grants them if missing. The game can save that inventory change. This plugin does not isolate your saves.
-- Extract `ZPEFM-1.2.0.zip` from the release. GitHub’s **Code → Download ZIP** contains the developer files. The game, compatibility layer and ViceHook are separate downloads.
+- Extract `ZPEFM-1.2.2.zip` from the release. GitHub’s **Code → Download ZIP** contains the developer files. The game, compatibility layer and ViceHook are separate downloads.
 
 ## Install
 
@@ -39,7 +39,7 @@ mods/
 
 ## First throw
 
-Hold **Tab** and move down and left to the **ZPEFM** brass knuckles. Release **Tab**. Aim at a loose object within 42 metres. The three-part sight turns cyan when it finds a target.
+Hold **Tab** and move down and left to the **ZPEFM** brass knuckles. Release **Tab**. Aim at a loose object within 42 metres. For vehicles, aim at a solid part of the bodywork. The three-part sight turns cyan when it finds a target.
 
 | Control | Action |
 | --- | --- |
@@ -55,13 +55,16 @@ For a **gentle toss**, release the left button just after the rising tone starts
 
 To set a pedestrian down, aim low over clear ground and release right mouse. For a light toss, wait until you hear the tone before releasing left. A hard throw triggers a brief knockout so the body can fly freely. Traffic, falls and impacts can still hurt or kill pedestrians.
 
-Try loose props, vehicles, pedestrians or animals. Fixed scenery, attached items, vehicle occupants, mission entities and player characters are excluded. Opening the wheel, losing focus or entering a vehicle releases a held target. Large vehicles hover farther away. Aim slightly up for a longer throw.
+Try loose props, vehicles, pedestrians or animals. Attached items, vehicle occupants, mission entities and player characters are excluded. Opening the wheel, losing focus or entering a vehicle releases a held target. Large vehicles hover farther away. Aim slightly up for a longer throw.
+
+The sight stays white if you hold right mouse without a target. Some scenery looks movable but stays in place. If a prop resists a pull, the grip releases and the sight skips that prop for two seconds or until it moves more than 18 cm.
 
 ## Troubleshooting
 
+- **Stuck input after using the ViceHook console.** Release Tab and both mouse buttons before opening the console. If you released a button while the console was open, close it and tap that button once. ViceHook suppresses key events while its console is open.
 - **No label.** Select the brass knuckles anyway. The name is cosmetic. ZPEFM checks icon colours in the foreground game window only while the wheel is open. It stores no screenshots. We verified this wheel layout in version 1.0 at 1920 × 1080, 2560 × 1440 and 3840 × 2160. It targets 16:9 from 1080p through 4320p. A different HUD layout or colour profile can leave the original name visible. The game still selects the weapon by ID.
 - **No sight.** Make sure you are on foot with the knuckles drawn. After a drop, death or arrest, release both mouse buttons, close the wheel and wait on foot for the knuckles to return. Check for other mods that replace the knuckles or capture the mouse.
-- **Nothing loads.** Open the latest `ViceHook.log` beside the DLL. Look for `plugin ZPEFM.asi loaded`, then `ZPEFM | loaded 1.2.0` and `ZPEFM | selected`. An unsupported build disables the plugin. Error 127 can mean the installed loader lacks an imported function. Verify the ViceHook version and remove duplicates.
+- **Nothing loads.** Open the latest `ViceHook.log` beside the DLL. Look for `plugin ZPEFM.asi loaded`, then `ZPEFM | loaded 1.2.2` and `ZPEFM | selected`. An unsupported build disables the plugin. Error 127 can mean the installed loader lacks an imported function. Verify the ViceHook version and remove duplicates.
 - **No sound.** Check the game audio device and look for `ZPEFM | sound unavailable`. No WAV files need to be installed.
 
 ## Update or remove

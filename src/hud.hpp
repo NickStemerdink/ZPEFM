@@ -22,11 +22,10 @@ inline void keepOverlay() {
     }
 }
 
-inline void reticle(bool target, bool holding, unsigned shotAge, bool pulling) {
+inline void reticle(bool target, bool holding, unsigned shotAge) {
     constexpr unsigned white=0xF5FAFFFF, cyan=0x62F1F4FF, amber=0xFFC162FF;
     const bool burst=shotAge<250;
-    const unsigned accent=burst || holding ? amber : cyan;
-    const unsigned aim=target || holding || burst || pulling ? accent : white;
+    const unsigned aim=(burst || holding) ? amber : (target ? cyan : white);
 
     // Three jaws close around the aim point. Work in screen heights so the
     // angles remain equal in the launcher's 16:9 viewport.

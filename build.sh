@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
 mkdir -p build
+# Bind the player binary to the exact sources included in its source archive.
+inputs=$(sha256sum build.sh src/*.cpp src/*.hpp src/*.h src/*.rc tests/*.cpp \
+    tests/*.inc tests/stub/*.h assets/*.wav tools/render_sounds.py)
 sdk=$(realpath -e -- "${VICEHOOK_SDK:-$PWD/SDK}")
 mingw=$(realpath -e -- "${MINGW_ROOT:-/usr}")
 (cd "$sdk" && sha256sum --quiet -c -) <<'SUMS'
@@ -38,3 +41,8 @@ bwrap --unshare-all --new-session --die-with-parent --clearenv \
     sha256sum ZPEFM.asi > ZPEFM.sha256
     sha256sum fixture.test > fixture.sha256
 '
+printf '%s\n' "$inputs" | sha256sum --quiet --check -
+{
+    printf '%s\n' "$inputs"
+    sha256sum build/ZPEFM.asi
+} > build/inputs.sha256

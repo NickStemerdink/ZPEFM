@@ -6,6 +6,7 @@
 #include <cwchar>
 #include <string>
 #include <vector>
+#include "../src/version.h"
 
 namespace {
 std::wstring pathOf(HMODULE module) {
@@ -23,8 +24,10 @@ bool versionMatches(const wchar_t* path) {
     UINT length=0;
     if (!VerQueryValueW(info.data(),L"\\",&data,&length) || length<sizeof(VS_FIXEDFILEINFO)) return false;
     const auto& fixed=*static_cast<const VS_FIXEDFILEINFO*>(data);
-    if (fixed.dwSignature!=VS_FFI_SIGNATURE || fixed.dwFileVersionMS!=0x00010002 ||
-        fixed.dwFileVersionLS!=0) return false;
+    constexpr DWORD version[4]={ZPEFM_VERSION_NUMBERS};
+    if (fixed.dwSignature!=VS_FFI_SIGNATURE ||
+        fixed.dwFileVersionMS!=((version[0]<<16)|version[1]) ||
+        fixed.dwFileVersionLS!=((version[2]<<16)|version[3])) return false;
     if (!VerQueryValueW(info.data(),L"\\VarFileInfo\\Translation",&data,&length) || length<4) return false;
     const auto* language=static_cast<const WORD*>(data);
     wchar_t key[80];
@@ -84,7 +87,7 @@ int main() {
         return 1;
     }
     if (!versionMatches(path.c_str())) {
-        std::fputs("Expected ZPEFM 1.2.0 in the installed plugin's VERSIONINFO.\n",stderr);
+        std::fputs("Expected ZPEFM " ZPEFM_VERSION " in the installed plugin's VERSIONINFO.\n",stderr);
         return 1;
     }
     for (const auto* name : {L"GRAB",L"DROP",L"LAUNCH",L"CHARGE"}) {
@@ -93,6 +96,6 @@ int main() {
             return 1;
         }
     }
-    std::puts("ZPEFM 1.2.0 loaded with local ViceHook and four embedded sounds.");
+    std::puts("ZPEFM " ZPEFM_VERSION " loaded with local ViceHook and four embedded sounds.");
     return 0;
 }

@@ -32,6 +32,8 @@ struct World {
     bool weaponKnown=true, rightBlocked=false, inCar=false;
     bool ped=false, animal=false, secondary=false, otherPlayer=false, rider=false;
     bool car=false, attached=false, mission=false, focus=true, staticProp=false;
+    bool staticPhysics=false;
+    unsigned castStatus=2;
     bool los=true, ray=true, aimed=false, wall=false, firingBlocked=false, mouseBlocked=false;
     bool wheel=false, reticle=false, cyan=false, amber=false;
     uint64_t key=0xABCDEF1234567890ull;
@@ -210,7 +212,7 @@ inline void FREEZE_ENTITY_POSITION(Entity id,BOOL freeze) {
 inline BOOL IS_ENTITY_ATTACHED(Entity) { return world.attached; }
 inline BOOL IS_ENTITY_A_MISSION_ENTITY(Entity) { return world.mission; }
 inline BOOL IS_ENTITY_STATIC(Entity) { return world.staticProp; }
-inline BOOL DOES_ENTITY_HAVE_PHYSICS(Entity) { return !world.staticProp; }
+inline BOOL DOES_ENTITY_HAVE_PHYSICS(Entity) { return !world.staticProp || world.staticPhysics; }
 inline BOOL HAS_ENTITY_CLEAR_LOS_TO_ENTITY(Entity,Entity,BOOL,BOOL) { return world.los; }
 inline Vector3 GET_ENTITY_COORDS(Entity id,BOOL) { return id==player ? origin : world.pos; }
 inline Vector3 GET_ENTITY_FORWARD_VECTOR(Entity) { return {0,1,0}; }
@@ -235,9 +237,6 @@ inline void SET_ENTITY_VELOCITY(Entity id, Vector3 velocity) {
 namespace PHYSICS {
 inline void ACTIVATE_PHYSICS(Entity id) { assert(id==sim::body); ++sim::world.activations; }
 }
-namespace VEHICLE {
-inline Vehicle GET_CLOSEST_VEHICLE(Vector3,float,Hash,int) { return sim::world.car ? sim::body : Entity{}; }
-}
 namespace SHAPETEST {
 inline int START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(Vector3,Vector3,int,Entity ignore,int) { return ignore==sim::body ? 2 : 1; }
 inline Hash GET_SHAPE_TEST_RESULT(int probe,Any hit,Any pos,Any,Any id,BOOL) {
@@ -251,6 +250,6 @@ inline Hash GET_SHAPE_TEST_RESULT(int probe,Any hit,Any pos,Any,Any id,BOOL) {
         *reinterpret_cast<Vector3*>(pos)=sim::world.pos;
         *reinterpret_cast<Entity*>(id)=sim::body;
     }
-    return 2;
+    return sim::world.castStatus;
 }
 }
