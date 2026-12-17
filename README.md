@@ -1,4 +1,4 @@
-# ZPEFM · Gravity Gun
+# Zero Point Energy Field Manipulator · Gravity Gun
 
 **Version 1.2.0 · Offline single-player · Keyboard and mouse**
 
