@@ -11,6 +11,17 @@ inline void hudBounds() {
     drawRect(.559f,.696f,.0003f,.0005f,0x00000001);
 }
 
+// ViceHook clears its drawing list every tick, including while giveWeapon
+// waits. Keep the Wine window mapped across death and respawn so a held
+// movement key can be released without a change of window focus.
+inline void keepOverlay() {
+    if (getGameVersion()!=1794606036u || !gameStoryKnown()) return;
+    for (;;) {
+        hudBounds();
+        WAIT(0);
+    }
+}
+
 inline void reticle(bool target, bool holding, unsigned shotAge, bool pulling) {
     constexpr unsigned white=0xF5FAFFFF, cyan=0x62F1F4FF, amber=0xFFC162FF;
     const bool burst=shotAge<250;

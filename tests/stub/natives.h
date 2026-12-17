@@ -23,11 +23,11 @@ constexpr Vector3 eye{20,26,5}, origin{20,30,4};
 struct World {
     unsigned ms=0, writes=0, activations=0;
     unsigned poses=0, bounds=0, steps=0;
-    bool obstruction=false, ragdoll=false;
+    bool obstruction=false, ragdoll=false, suspended=false;
     unsigned knockouts=0;
     bool present=true, dead=false, cuffed=false;
     Hash selected=knuckles;
-    unsigned grants=0, restores=0;
+    unsigned grants=0, restores=0, grantFrames=0;
     bool owned=true, grantFails=false, delayDraw=false, icon=true, tile=false, title=false;
     bool weaponKnown=true, rightBlocked=false, inCar=false;
     bool ped=false, animal=false, secondary=false, otherPlayer=false, rider=false;
@@ -43,8 +43,13 @@ inline World world;
 }
 
 void scriptWait(DWORD);
-#define WAIT(ms) scriptWait(ms)
-inline void scriptRegister(HMODULE,void(*)()) {}
+inline void (*waitHandler)(DWORD)=scriptWait;
+#define WAIT(ms) waitHandler(ms)
+inline void (*registeredScripts[2])(){};
+inline void scriptRegister(HMODULE module,void(*handler)()) {
+    assert(module==&sim::world && handler && !registeredScripts[1]);
+    registeredScripts[registeredScripts[0] ? 1 : 0]=handler;
+}
 inline void scriptUnregister(HMODULE) {}
 inline void (*reloadHandler)()=nullptr;
 inline void unloadHandlerRegister(HMODULE module,void(*handler)()) {
@@ -66,6 +71,7 @@ inline BOOL giveWeapon(Ped ped,Hash id) {
     assert(ped==sim::player && id==sim::knuckles && !w.wheel && !w.owned);
     ++w.grants;
     if (w.grantFails) return FALSE;
+    for (unsigned i=0;i<w.grantFrames;++i) scriptWait(0);
     w.owned=w.icon=true;
     if (!w.delayDraw) w.selected=id;
     return TRUE;
@@ -194,7 +200,13 @@ inline BOOL IS_ENTITY_A_VEHICLE(Entity id) { return id==body && world.car; }
 inline BOOL IS_ENTITY_A_PED(Entity id) { return id==player || (id==body && world.ped); }
 inline BOOL IS_ENTITY_AN_OBJECT(Entity id) { return id==body && !world.car && !world.ped; }
 inline void SET_ENTITY_DYNAMIC(Entity id,BOOL) { assert(id==body); }
-inline void FREEZE_ENTITY_POSITION(Entity id,BOOL) { assert(id==body); }
+inline void FREEZE_ENTITY_POSITION(Entity id,BOOL freeze) {
+    assert(id==body);
+    if (world.ped) {
+        assert(world.suspended!=bool(freeze));
+        world.suspended=freeze;
+    } else assert(!freeze);
+}
 inline BOOL IS_ENTITY_ATTACHED(Entity) { return world.attached; }
 inline BOOL IS_ENTITY_A_MISSION_ENTITY(Entity) { return world.mission; }
 inline BOOL IS_ENTITY_STATIC(Entity) { return world.staticProp; }

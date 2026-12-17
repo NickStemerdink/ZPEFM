@@ -63,6 +63,7 @@ struct Target {
     uint64_t key=0;
     Kind kind=Kind::object;
     Vector3 at{};
+    bool suspended=false;
 
     bool car() const { return kind==Kind::vehicle; }
     bool actor() const { return kind==Kind::person || kind==Kind::animal; }
@@ -93,18 +94,30 @@ struct Target {
         ENTITY::SET_ENTITY_COORDS_NO_OFFSET(id,at+offset,FALSE,FALSE,FALSE,0.f);
         return true;
     }
-    void carry(const View& view, float dt) const {
+    void resume() {
+        if (!suspended) return;
+        suspended=false;
+        if (exists(id) && ENTITY::IS_ENTITY_A_PED(id) && model(id)==key)
+            ENTITY::FREEZE_ENTITY_POSITION(id,FALSE);
+    }
+    void carry(const View& view, float dt) {
         if (!upright()) {
+            resume();
             ENTITY::SET_ENTITY_VELOCITY(id,view.pull(at,car(),dt,actor()));
             return;
         }
-        // Walking AI overrides horizontal velocity. Guide conscious actors
-        // in short, collision-checked steps without disabling their physics.
+        // Suspend walking while carrying a conscious actor. At rest avoid
+        // reapplying a transform for every small camera or animation sway.
+        if (!suspended) {
+            ENTITY::SET_ENTITY_VELOCITY(id,{});
+            ENTITY::FREEZE_ENTITY_POSITION(id,TRUE);
+            suspended=true;
+        }
+        if (length(view.anchor(false)-at)<.045f) return;
         const float frame=std::isfinite(dt) ? std::clamp(dt,.004f,.04f) : .016f;
         auto velocity=view.pull(at,false,frame,true);
         velocity.z-=4.9f*frame;
         step(velocity*frame);
-        ENTITY::SET_ENTITY_VELOCITY(id,{});
     }
     bool valid(Ped ped) const {
         if (!exists(id) || id==ped || key!=model(id) || ENTITY::IS_ENTITY_ATTACHED(id)) return false;

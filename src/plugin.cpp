@@ -19,7 +19,8 @@ Fixture fixture;
 bool items=false;
 unsigned selectionSerial=0;
 HMODULE pluginModule=nullptr;
-bool cueStarted=false;
+bool cueStarted=false, chargePlaying=false;
+Target held;
 bool grip=false, attack=false, tab=false, shoulder=false, cancel=false;
 void onKey(DWORD k, WORD, BYTE, BOOL, BOOL alt, BOOL repeated, BOOL up) {
     if (k==VK_RBUTTON) grip=!up && !alt;
@@ -34,15 +35,20 @@ void onKey(DWORD k, WORD, BYTE, BOOL, BOOL alt, BOOL repeated, BOOL up) {
     fixture.press(k);
 #endif
 }
-void sound(const char* name) {
+void sound(const char* name, bool charge=false) {
     cueStarted=PlaySoundA(name,pluginModule,SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);
+    chargePlaying=charge && cueStarted;
     if (!cueStarted)
         zpefm::log("ZPEFM | sound unavailable %s",name);
 }
-void beforeReload() {
+void stopSound() {
     // Finish asynchronous resource access before ViceHook unloads the ASI.
     if (cueStarted) PlaySoundA(nullptr,nullptr,0);
-    cueStarted=false;
+    cueStarted=chargePlaying=false;
+}
+void beforeReload() {
+    held.resume();
+    stopSound();
 }
 bool focused() {
     DWORD pid=0;
@@ -67,6 +73,7 @@ Hash selected(Ped ped) {
 #include "loadout.hpp"
 
 void release(Target& held, Ped ped) {
+    held.resume();
     if (held.valid(ped)) ENTITY::SET_ENTITY_VELOCITY(held.id,{});
     held={};
 }
@@ -80,10 +87,12 @@ void run() {
     bool active=false;
     Loadout loadout;
     Gesture gesture;
-    Target held, preview;
+    Target preview;
+    held={};
     Motion motion;
     Throw flight;
     Trigger button;
+    bool rampStarted=false;
     DWORD stable=0, lastTick=0;
     unsigned lastProbe=0, lastShot=0, previous=0;
     Ped owner{};
@@ -100,7 +109,10 @@ void run() {
         const auto ped=PLAYER::PLAYER_PED_ID();
         const bool changed=owner!=ped;
         const auto disengage=[&] {
+            held.resume();
             if (held.id.valid() && !changed && exists(ped)) release(held,ped);
+            if (chargePlaying) stopSound();
+            rampStarted=false;
             if (active) logLine("ZPEFM | holstered");
             held=preview={};
             flight={};
@@ -122,9 +134,6 @@ void run() {
             button.update(false,grip,attack,wall);
             continue;
         }
-        // Keep the transparent Wine surface mapped across changes of weapon.
-        // Toggling a second XWayland window during Tab can lose the release.
-        hudBounds();
         const Hash current=selected(ped);
         if (wheel) {
             loadout.restore=0;
@@ -160,6 +169,7 @@ void run() {
         if (button.pull || button.fire) flight={};
         else flight.update(ped,view,now);
         if (held.id.valid() && !held.sample(ped,view)) {
+            held.resume();
             held={};
             button.update(false,grip,attack,wall);
             logLine("ZPEFM | lost");
@@ -186,7 +196,7 @@ void run() {
                 motion={held.at,now};
                 held.activate();
                 zpefm::log("ZPEFM | grab %s %llx at %.1f m",held.label(),held.key,length(held.at-view.player));
-                if (!button.fire) sound("GRAB");
+                if (!button.fire && !rampStarted) sound("GRAB");
             }
         }
         if (held.id.valid()) {
@@ -194,6 +204,7 @@ void run() {
             fixture.report(view,ped,{},held.id,grip,button.fire);
 #endif
             if (button.fire) {
+                held.resume();
                 flight.launch(held,view.launch(button.chargeMs),now);
                 sound("LAUNCH");
                 lastShot=now;
@@ -208,6 +219,14 @@ void run() {
                 held.carry(view,MISC::GET_FRAME_TIME());
             }
         }
+        // Play the ramp once. A successful throw or drop replaces it directly.
+        if (!button.charging) {
+            if (chargePlaying) stopSound();
+            rampStarted=false;
+        } else if (!rampStarted && wall-button.started>=holdDelayMs) {
+            sound("CHARGE",true);
+            rampStarted=true;
+        }
         const unsigned shotAge=lastShot ? now-lastShot : UINT_MAX;
         gesture.update(ped,view,button.pull,held.id.valid(),now,shotAge);
         reticle(preview.id.valid(),held.id.valid(),shotAge,button.pull);
@@ -218,6 +237,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (reason==DLL_PROCESS_ATTACH) {
         pluginModule=module;
         unloadHandlerRegister(module,beforeReload);
+        scriptRegister(module,keepOverlay);
         scriptRegister(module,run);
         keyboardHandlerRegister(onKey);
     } else if (reason==DLL_PROCESS_DETACH) {

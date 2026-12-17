@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the three original ZPEFM cues with the Python standard library."""
+"""Rebuild the original ZPEFM cues with the Python standard library."""
 
 import sys
 import wave
@@ -9,6 +9,7 @@ from pathlib import Path
 from random import Random
 
 RATE = 48000
+FULL_CHARGE = 1.600
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 
 
@@ -89,6 +90,25 @@ def drop(t, wind, spark):
     return (field + vent) * decay + 0.39 * latch(t, hiss) + 0.17 * latch(t - 0.094, hiss)
 
 
+def charge(t, wind, spark):
+    # Two octaves up from the grab chord. The pulse rate rises with the pitch.
+    u = min(1, t / FULL_CHARGE)
+    phase = tau * t * (147 + 73.5 * u + 98 * u * u)
+    field = sin(phase + (0.18 + 0.35 * u) * sin(phase * 2.01))
+    field += 0.32 * sin(1.5 * phase) + 0.23 * sin(0.5 * phase)
+    pulse = 0.86 + 0.14 * sin(tau * t * (3 + 5 * u))
+    pressure = 0.19 * wind(460 + 1950 * u * u)
+    age = t - FULL_CHARGE
+    gain = rise(t, 0.235) * (0.08 + 0.26 * u) * rise(-age, 0.026)
+    sound = gain * (field * pulse + pressure)
+    if age >= 0:
+        # A single mechanical lock and bright fifth mark the exact threshold.
+        chime = sin(tau * 588 * age) + 0.65 * sin(tau * 882 * age)
+        sound += 0.79 * latch(age, spark(4900))
+        sound += 0.33 * chime * rise(age, 0.002) * exp(-age / 0.064)
+    return sound
+
+
 def render(cue, duration, peak, seed):
     wind, spark = air(seed), air(seed + 1)
     dry = [tanh(cue(i / RATE, wind, spark)) for i in range(round(duration * RATE))]
@@ -116,3 +136,4 @@ if __name__ == "__main__":
     render(grab, 0.72, 0.49, 42)
     render(launch, 1.08, 0.69, 44)
     render(drop, 0.49, 0.33, 46)
+    render(charge, FULL_CHARGE + 0.250, 0.45, 48)

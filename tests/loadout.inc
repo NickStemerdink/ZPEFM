@@ -1,10 +1,27 @@
+    // The overlay has its own script and draws before every yield, even
+    // with no live player. Exercise it separately from the gameplay loop.
+    assert((registeredScripts[0]==keepOverlay && registeredScripts[1]==run) ||
+           (registeredScripts[1]==keepOverlay && registeredScripts[0]==run));
+    world={};
+    world.present=false;
+    waitHandler=[](DWORD delay) {
+        assert(!delay && world.bounds==3 && normalInput() && !world.tile && !world.title);
+        world.bounds=0;
+        if (++world.ms==3) throw Done{};
+    };
+    try { keepOverlay(); assert(false); } catch (const Done&) {}
+    waitHandler=scriptWait;
+
     // Both respawn and release from custody can reuse the same player handle.
     play([](unsigned frame) {
-        assert(normalInput() && !world.writes);
+        assert(world.bounds==3 && normalInput() && !world.writes);
         if (!frame) {
+            key('A');
             world.dead=true;
             world.icon=world.owned=false;
+            world.grantFrames=5;
         }
+        if (frame==15) key('A',false);
         if (frame==60) { assert(!world.grants); world.dead=false; }
         if (frame==140) {
             assert(world.owned && world.grants==1 && world.restores==1 && world.selected==sim::pistol);

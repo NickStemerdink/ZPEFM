@@ -1,5 +1,6 @@
 #include "version.h"
 
+CHARGE WAVE "charge.wav"
 GRAB WAVE "grab.wav"
 DROP WAVE "drop.wav"
 LAUNCH WAVE "launch.wav"

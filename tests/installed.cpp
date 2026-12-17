@@ -23,7 +23,7 @@ bool versionMatches(const wchar_t* path) {
     UINT length=0;
     if (!VerQueryValueW(info.data(),L"\\",&data,&length) || length<sizeof(VS_FIXEDFILEINFO)) return false;
     const auto& fixed=*static_cast<const VS_FIXEDFILEINFO*>(data);
-    if (fixed.dwSignature!=VS_FFI_SIGNATURE || fixed.dwFileVersionMS!=0x00010001 ||
+    if (fixed.dwSignature!=VS_FFI_SIGNATURE || fixed.dwFileVersionMS!=0x00010002 ||
         fixed.dwFileVersionLS!=0) return false;
     if (!VerQueryValueW(info.data(),L"\\VarFileInfo\\Translation",&data,&length) || length<4) return false;
     const auto* language=static_cast<const WORD*>(data);
@@ -84,15 +84,15 @@ int main() {
         return 1;
     }
     if (!versionMatches(path.c_str())) {
-        std::fputs("Expected ZPEFM 1.1.0 in the installed plugin's VERSIONINFO.\n",stderr);
+        std::fputs("Expected ZPEFM 1.2.0 in the installed plugin's VERSIONINFO.\n",stderr);
         return 1;
     }
-    for (const auto* name : {L"GRAB",L"DROP",L"LAUNCH"}) {
+    for (const auto* name : {L"GRAB",L"DROP",L"LAUNCH",L"CHARGE"}) {
         if (!checkCue(plugin,name)) {
             std::fprintf(stderr,"Missing or invalid embedded WAVE resource %ls.\n",name);
             return 1;
         }
     }
-    std::puts("ZPEFM 1.1.0 loaded with local ViceHook and three embedded sounds.");
+    std::puts("ZPEFM 1.2.0 loaded with local ViceHook and four embedded sounds.");
     return 0;
 }

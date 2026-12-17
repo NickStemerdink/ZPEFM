@@ -43,21 +43,25 @@ int main() {
         }
         assert(length(body-reverse.anchor(car))<.01f);
     }
-    assert(launchSpeed(0)==tapSpeed && launchSpeed(150)<4.4f);
+    assert(launchSpeed(0)==3.f && launchSpeed(150)<4.4f);
     assert(launchSpeed(800)==39.75f && launchSpeed(1600)==blastSpeed);
     assert(launchSpeed(25000)==blastSpeed);
     for (unsigned ms=1;ms<=fullChargeMs;++ms) assert(launchSpeed(ms)>launchSpeed(ms-1));
     assert(length(v.pull({20,65,4},false,1.f/60.f,true))<9.2f);
-    for (unsigned ms : {0u,25u,150u,500u,1599u,1600u,6000u}) {
+    // Short clicks fire at full power. A hold starts at minimum power at 200 ms.
+    struct Shot { unsigned elapsed, charge; };
+    constexpr Shot shots[]={{0,1600},{25,1600},{199,1600},{200,0},{201,1},{220,20},
+                            {1000,800},{1799,1599},{1800,1600},{6000,1600}};
+    for (const auto& [ms,charge] : shots) {
         for (bool grip : {true,false}) {
             Trigger t;
             t.update(true,grip,false,1000);
             t.update(true,grip,true,1001);
             assert(!t.fire && t.charging && t.pull==grip);
             t.update(true,grip,true,1001+ms);
-            assert(!t.fire && t.pull==grip);
+            assert(!t.fire && t.charging && t.pull==grip);
             t.update(true,grip,false,1001+ms);
-            assert(t.fire && !t.pull && t.chargeMs==std::min(ms,fullChargeMs));
+            assert(t.fire && !t.pull && !t.charging && t.chargeMs==charge);
             t.update(true,grip,false,1002+ms);
             assert(!t.fire && !t.pull);
             t.update(true,false,false,1003+ms);
@@ -78,6 +82,6 @@ int main() {
     t.update(true,false,false,180);
     t.update(true,false,true,0xffffff00u);
     t.update(true,false,false,0x100u);
-    assert(t.fire && t.chargeMs==512);
+    assert(t.fire && t.chargeMs==312); // 512 ms across timer wrap, including the 200 ms delay.
     std::puts("ZPEFM physics and trigger tests passed");
 }

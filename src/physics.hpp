@@ -6,12 +6,13 @@
 namespace zpefm {
 constexpr float range = 42.f;
 constexpr float blastSpeed = 150.f;
-constexpr float tapSpeed = 3.f;
+constexpr float minimumSpeed = 3.f;
+constexpr unsigned holdDelayMs = 200;
 constexpr unsigned fullChargeMs = 1600;
 inline float launchSpeed(unsigned durationMs) {
-    // The shallow start leaves room for small taps before a long throw.
+    // The shallow start leaves room for gentle throws before a long throw.
     const float t=float(std::min(durationMs,fullChargeMs))/fullChargeMs;
-    return tapSpeed+(blastSpeed-tapSpeed)*t*t;
+    return minimumSpeed+(blastSpeed-minimumSpeed)*t*t;
 }
 inline Vector3 operator+(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
 inline Vector3 operator-(Vector3 a, Vector3 b) { return {a.x-b.x,a.y-b.y,a.z-b.z}; }
@@ -111,7 +112,8 @@ struct Trigger {
         }
         if (!shooting && charging) {
             fire=true;
-            chargeMs=std::min(wall-started,fullChargeMs);
+            const unsigned elapsed=wall-started;
+            chargeMs=elapsed<holdDelayMs ? fullChargeMs : std::min(elapsed-holdDelayMs,fullChargeMs);
             charging=false;
             latched=gripping;
         }
