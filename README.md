@@ -1,5 +1,3 @@
-![ZPEFM — Zero Point Energy Field Manipulator](cover.png)
-
 # ZPEFM · Gravity Gun
 
 **Version 1.2.0 · Offline single-player · Keyboard and mouse**
