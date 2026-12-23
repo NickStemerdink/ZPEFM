@@ -1,0 +1,2 @@
+#define MAD_VERSION "2.0.0"
+#define MAD_VERSION_NUMBERS 2,0,0,0

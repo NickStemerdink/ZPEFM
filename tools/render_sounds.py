@@ -109,6 +109,38 @@ def charge(t, wind, spark):
     return sound
 
 
+def mode(t, wind, spark, first, second):
+    # A quiet contact, then two short, overlapping notes in the charge chord.
+    def note(age, hz):
+        if age <= 0:
+            return 0
+        phase = tau * hz * age
+        tone = sin(phase) + 0.21 * sin(2 * phase) + 0.08 * sin(3 * phase)
+        return tone * rise(age, 0.003) * exp(-age / 0.046)
+
+    contact = 0.17 * spark(3800) * exp(-t / 0.006)
+    return contact + 0.57 * note(t, first) + 0.66 * note(t - 0.062, second)
+
+
+def mode_up(t, wind, spark):
+    return mode(t, wind, spark, 588, 882)
+
+
+def mode_down(t, wind, spark):
+    return mode(t, wind, spark, 882, 588)
+
+
+def pulse(t, wind, spark):
+    # Time the pressure pop to the initial 90 ms of field buildup.
+    p = max(0, t - 0.09)
+    tone = sin(tau * (43 * p + 7.5 * (1 - exp(-24 * p))))
+    sweep_in = 0.17 * sin(tau * (98 * t + 550 * t * t)) * max(0, 1 - abs(t - 0.064) / 0.055)
+    envelope = rise(p, 0.004)
+    blast = 0.84 * tone * exp(-6 * p) + 0.32 * spark(2700) * exp(-8 * p)
+    wake = 0.22 * wind(450) * exp(-1.8 * p) * (1 + 0.25 * sin(21 * p))
+    return sweep_in + envelope * (blast + wake)
+
+
 def render(cue, duration, peak, seed):
     wind, spark = air(seed), air(seed + 1)
     dry = [tanh(cue(i / RATE, wind, spark)) for i in range(round(duration * RATE))]
@@ -137,3 +169,6 @@ if __name__ == "__main__":
     render(launch, 1.08, 0.69, 44)
     render(drop, 0.49, 0.33, 46)
     render(charge, FULL_CHARGE + 0.250, 0.45, 48)
+    render(pulse, 1.32, 0.70, 50)
+    render(mode_up, 0.235, 0.36, 52)
+    render(mode_down, 0.235, 0.36, 54)

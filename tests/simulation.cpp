@@ -25,7 +25,7 @@ void scriptWait(DWORD delay) {
     hudBounds(); // The second ViceHook script also runs during inventory waits.
     world.hud.clear();
     world.reticle=world.cyan=world.amber=world.tile=world.title=false;
-    world.mouseBlocked=world.rightBlocked=world.firingBlocked=false;
+    world.modeBlocked=world.mouseBlocked=world.rightBlocked=world.firingBlocked=false;
     world.poses=0;
 }
 
@@ -91,6 +91,7 @@ int main() {
     hand.update(player,front,false,false,2000,380);
     assert(world.poses==3);
 
+    #include "pulse.inc"
     #include "loadout.inc"
     #include "targeting.inc"
     #include "feedback.inc"
@@ -248,7 +249,7 @@ int main() {
         if (frame==1) { assert(locked()); key(VK_LBUTTON); }
         if (frame==2) key(VK_LBUTTON,false);
         if (frame==3) {
-            assert(world.velocity.y==blastSpeed && cueHistory=="GRAB LAUNCH");
+            assert(world.velocity.y==vehicleBlastSpeed && cueHistory=="GRAB LAUNCH");
             key(VK_RBUTTON,false);
             world.ray=false;
             world.pos.x+=1.1f;
@@ -468,8 +469,16 @@ int main() {
     });
     play([](unsigned frame) {
         if (!frame) key(VK_RBUTTON); // A body wedged in scenery never moves.
-        if (frame==65) {
-            assert(world.activations==1 && world.writes<60 && !world.amber && !world.poses);
+        if (frame==140) {
+            assert(world.activations==1 && world.writes<60 && !world.amber && !world.cyan);
+            world.trailerExists=world.aimTrailer=true;
+        }
+        if (frame==145) {
+            assert(held.id==trailer && locked() && world.trailerWrites>0);
+            key(VK_RBUTTON,false);
+        }
+        if (frame==146) {
+            assert(!held.id.valid() && world.cue=="DROP");
             throw Done{};
         }
     });

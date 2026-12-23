@@ -1,9 +1,11 @@
-// Run in a disposable directory beside the released ASI and verified ViceHook.dll.
+// Run in a disposable directory beside one player ASI and the verified ViceHook.dll.
 #define NOMINMAX
 #include <windows.h>
 #include <cstdio>
+#include <cstdint>
 #include <cstring>
 #include <cwchar>
+#include <initializer_list>
 #include <string>
 #include <vector>
 #include "../src/version.h"
@@ -63,11 +65,14 @@ bool checkCue(HMODULE plugin,const wchar_t* name) {
 }
 }
 
-int main() {
+int main(int argc,char** argv) {
+    if (argc!=1 && (argc!=2 || std::strcmp(argv[1],"--combined"))) return 2;
+    const bool combined=argc==2;
     const auto host=pathOf(nullptr);
     const auto slash=host.find_last_of(L"\\/");
-    if (slash==std::wstring::npos || GetModuleHandleW(L"ViceHook.dll")) {
-        std::fputs("Expected a standalone test host with no ViceHook loaded.\n",stderr);
+    if (slash==std::wstring::npos || GetModuleHandleW(L"ViceHook.dll") ||
+        GetModuleHandleW(L"ZPEFM.asi") || GetModuleHandleW(L"MAD.asi")) {
+        std::fputs("Expected a clean test host.\n",stderr);
         return 1;
     }
     const auto folder=host.substr(0,slash+1);
@@ -80,22 +85,49 @@ int main() {
         std::fprintf(stderr,"LoadLibraryW failed for ZPEFM.asi (error %lu).\n",GetLastError());
         return 1;
     }
+    if (plugin!=GetModuleHandleW(L"ZPEFM.asi") || _wcsicmp(pathOf(plugin).c_str(),path.c_str())) {
+        std::fputs("Expected the adjacent ZPEFM.asi.\n",stderr);
+        return 1;
+    }
+    if (combined && (GetModuleHandleW(L"MAD.asi") || GetProcAddress(plugin,"MadFrameV1") ||
+                     GetFileAttributesW((folder+L"MAD.asi").c_str())!=INVALID_FILE_ATTRIBUTES)) {
+        std::fputs("Combined ZPEFM must run without a separate MAD module or MadFrameV1 export.\n",stderr);
+        return 1;
+    }
     const auto hook=GetModuleHandleW(L"ViceHook.dll");
     if (!hook || _wcsicmp(pathOf(hook).c_str(),(folder+L"ViceHook.dll").c_str()) ||
-        !GetProcAddress(hook,"scriptRegister") || !GetProcAddress(hook,"keyboardHandlerRegister")) {
+        !GetProcAddress(hook,"scriptRegister") || !GetProcAddress(hook,"scriptUnregister") ||
+        !GetProcAddress(hook,"keyboardHandlerRegister") || !GetProcAddress(hook,"keyboardHandlerUnregister") ||
+        !GetProcAddress(hook,"unloadHandlerRegister") ||
+        !GetProcAddress(hook,"worldGetAll") || !GetProcAddress(hook,"presentRegister") || !GetProcAddress(hook,"createTextureFromPixels")) {
         std::fputs("ZPEFM did not resolve the adjacent ViceHook.dll and its registration API.\n",stderr);
+        return 1;
+    }
+    const auto symbol=GetProcAddress(hook,"getHookVersion");
+    std::uint32_t (*hookVersion)()=nullptr;
+    static_assert(sizeof(hookVersion)==sizeof(symbol));
+    std::memcpy(&hookVersion,&symbol,sizeof(symbol));
+    if (!hookVersion || hookVersion()!=0x000F00) {
+        std::fputs("Expected ViceHook 0.15.0.\n",stderr);
         return 1;
     }
     if (!versionMatches(path.c_str())) {
         std::fputs("Expected ZPEFM " ZPEFM_VERSION " in the installed plugin's VERSIONINFO.\n",stderr);
         return 1;
     }
-    for (const auto* name : {L"GRAB",L"DROP",L"LAUNCH",L"CHARGE"}) {
-        if (!checkCue(plugin,name)) {
-            std::fprintf(stderr,"Missing or invalid embedded WAVE resource %ls.\n",name);
-            return 1;
+    const auto checkSounds=[&](std::initializer_list<const wchar_t*> names) {
+        for (const auto* name : names) {
+            if (!checkCue(plugin,name)) {
+                std::fprintf(stderr,"Missing or invalid embedded WAVE resource %ls.\n",name);
+                return false;
+            }
         }
-    }
-    std::puts("ZPEFM " ZPEFM_VERSION " loaded with local ViceHook and four embedded sounds.");
+        return true;
+    };
+    if (!checkSounds({L"GRAB",L"DROP",L"LAUNCH",L"CHARGE",L"PULSE",L"MODE_UP",L"MODE_DOWN"})) return 1;
+    if (combined) {
+        if (!checkSounds({L"PIN",L"LINK",L"CUT",L"TWANG",L"TWANG_HARD"})) return 1;
+        std::puts("ZPEFM with Pulse and MAD loaded as one ASI with ViceHook 0.15.0 and twelve embedded sounds.");
+    } else std::puts("ZPEFM " ZPEFM_VERSION " loaded with ViceHook 0.15.0 and seven embedded sounds.");
     return 0;
 }

@@ -1,0 +1,5 @@
+PIN WAVE "pin.wav"
+LINK WAVE "link.wav"
+CUT WAVE "cut.wav"
+TWANG WAVE "twang.wav"
+TWANG_HARD WAVE "twang_hard.wav"
